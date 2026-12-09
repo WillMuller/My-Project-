@@ -35,6 +35,15 @@ Abra http://localhost:3000 no navegador.
 | GET | `/api/expenses` | Lista as despesas |
 | POST | `/api/expenses` | Lança uma despesa |
 | GET | `/api/summary` | Resumo: vendido hoje, mês, saldo e estoque |
+| GET | `/api/report` | Relatório: últimos 7 dias, por categoria, por pagamento e top produtos |
+
+## Testes
+
+```bash
+npm test
+```
+
+São 8 testes automatizados com o test runner do próprio Node, subindo o servidor numa porta de teste com dados temporários: cadastro e validação de produtos, venda com baixa de estoque, rejeição por estoque insuficiente, cancelamento com devolução, despesas e relatório.
 
 ### Exemplo — cadastrar um produto
 

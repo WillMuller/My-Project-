@@ -8,7 +8,7 @@ const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const DATA_FILE = path.join(__dirname, 'data.json');
+const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -227,6 +227,53 @@ app.post('/api/expenses', (req, res) => {
   res.status(201).json(expense);
 });
 
+// ---------- Relatório ----------
+
+// GET /api/report — últimos 7 dias, vendas por categoria e por pagamento, top produtos
+app.get('/api/report', (req, res) => {
+  const data = loadData();
+  const activeSales = data.sales.filter((s) => !s.cancelled);
+
+  // Últimos 7 dias (incluindo hoje)
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    days.push(d.toISOString().slice(0, 10));
+  }
+  const daily = days.map((day) => ({
+    day,
+    label: new Date(`${day}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit' }),
+    total: activeSales
+      .filter((s) => s.createdAt.slice(0, 10) === day)
+      .reduce((sum, s) => sum + s.total, 0),
+  }));
+
+  // Vendas por categoria e top produtos
+  const byCategory = {};
+  const byProduct = {};
+  for (const sale of activeSales) {
+    for (const item of sale.items) {
+      const product = data.products.find((p) => p.id === item.productId);
+      const category = product ? product.category : 'Geral';
+      byCategory[category] = (byCategory[category] || 0) + item.subtotal;
+      byProduct[item.name] = (byProduct[item.name] || 0) + item.quantity;
+    }
+  }
+  const topProducts = Object.entries(byProduct)
+    .map(([name, quantity]) => ({ name, quantity }))
+    .sort((a, b) => b.quantity - a.quantity)
+    .slice(0, 5);
+
+  // Vendas por forma de pagamento
+  const byPayment = {};
+  for (const sale of activeSales) {
+    byPayment[sale.payment] = (byPayment[sale.payment] || 0) + sale.total;
+  }
+
+  res.json({ daily, byCategory, topProducts, byPayment });
+});
+
 // ---------- Resumo ----------
 
 // GET /api/summary — vendido hoje, vendas do mês, despesas do mês, saldo e valor em estoque
@@ -264,3 +311,5 @@ app.get('/api/summary', (req, res) => {
 app.listen(PORT, () => {
   console.log(`MercadoGest rodando em http://localhost:${PORT}`);
 });
+
+module.exports = app;

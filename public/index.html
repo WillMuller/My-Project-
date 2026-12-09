@@ -22,6 +22,26 @@
   </section>
 
   <section>
+    <h2>📊 Vendas dos últimos 7 dias</h2>
+    <canvas id="salesChart" height="220"></canvas>
+    <p class="chart-total">Total na semana: <strong id="weekTotal">R$ 0,00</strong> · Melhor dia: <strong id="bestDay">—</strong></p>
+    <div class="chart-grid">
+      <div>
+        <h3>Por categoria</h3>
+        <ul id="byCategory" class="rank"></ul>
+      </div>
+      <div>
+        <h3>Mais vendidos</h3>
+        <ol id="topProducts" class="rank"></ol>
+      </div>
+      <div>
+        <h3>Por pagamento</h3>
+        <ul id="byPayment" class="rank"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
     <h2>Produtos</h2>
     <form id="productForm">
       <input name="name" placeholder="Nome do produto" required>

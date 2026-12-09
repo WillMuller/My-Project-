@@ -40,9 +40,79 @@ async function loadProducts() {
   });
 }
 
+async function loadReport() {
+  const res = await fetch('/api/report');
+  const report = await res.json();
+
+  const weekTotal = report.daily.reduce((sum, d) => sum + d.total, 0);
+  document.getElementById('weekTotal').textContent = BRL(weekTotal);
+  const best = report.daily.reduce((a, b) => (b.total > a.total ? b : a), report.daily[0]);
+  document.getElementById('bestDay').textContent =
+    best.total > 0 ? `${best.label} (${BRL(best.total)})` : '—';
+
+  drawChart(report.daily);
+
+  const categoryList = document.getElementById('byCategory');
+  const categories = Object.entries(report.byCategory).sort((a, b) => b[1] - a[1]);
+  categoryList.innerHTML = categories.length
+    ? categories.map(([name, total]) => `<li><span>${name}</span><strong>${BRL(total)}</strong></li>`).join('')
+    : '<li><span>Nenhuma venda ainda</span></li>';
+
+  const topList = document.getElementById('topProducts');
+  topList.innerHTML = report.topProducts.length
+    ? report.topProducts.map((p) => `<li><span>${p.name}</span><strong>${p.quantity} un.</strong></li>`).join('')
+    : '<li><span>Nenhuma venda ainda</span></li>';
+
+  const paymentNames = { dinheiro: 'Dinheiro', pix: 'Pix', cartao: 'Cartão', fiado: 'Fiado' };
+  const paymentList = document.getElementById('byPayment');
+  const payments = Object.entries(report.byPayment).sort((a, b) => b[1] - a[1]);
+  paymentList.innerHTML = payments.length
+    ? payments.map(([key, total]) => `<li><span>${paymentNames[key] || key}</span><strong>${BRL(total)}</strong></li>`).join('')
+    : '<li><span>Nenhuma venda ainda</span></li>';
+}
+
+// Gráfico de barras com gradiente, desenhado no canvas (sem dependência externa)
+function drawChart(daily) {
+  const canvas = document.getElementById('salesChart');
+  const ctx = canvas.getContext('2d');
+  const width = canvas.clientWidth;
+  const height = 220;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, width, height);
+
+  const max = Math.max(...daily.map((d) => d.total), 1);
+  const barWidth = Math.min(48, (width - 40) / daily.length - 12);
+  const gap = (width - barWidth * daily.length) / (daily.length + 1);
+  const chartBottom = height - 28;
+
+  daily.forEach((d, i) => {
+    const barHeight = Math.max(d.total > 0 ? 6 : 0, (d.total / max) * (chartBottom - 30));
+    const x = gap + i * (barWidth + gap);
+    const y = chartBottom - barHeight;
+    const gradient = ctx.createLinearGradient(0, y, 0, chartBottom);
+    gradient.addColorStop(0, '#14b8a6');
+    gradient.addColorStop(1, '#0f2a43');
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.roundRect(x, y, barWidth, barHeight, [6, 6, 0, 0]);
+    ctx.fill();
+    ctx.fillStyle = '#1a2b3c';
+    ctx.font = '600 11px system-ui';
+    ctx.textAlign = 'center';
+    if (d.total > 0) ctx.fillText(BRL(d.total), x + barWidth / 2, y - 6);
+    ctx.fillStyle = '#5b6b7a';
+    ctx.font = '11px system-ui';
+    ctx.fillText(d.label, x + barWidth / 2, height - 10);
+  });
+}
+
 async function refresh() {
   await loadSummary();
   await loadProducts();
+  await loadReport();
 }
 
 document.getElementById('productForm').addEventListener('submit', async (event) => {
