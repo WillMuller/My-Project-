@@ -2,27 +2,56 @@
 
 Sistema completo de gestão para um mercado pequeno, em português e pensado para o celular.
 
+API REST em **Node.js + Express**, com painel web, produtos, vendas, estoque e caixa. Os dados ficam salvos em `data.json`.
+
 ## O que faz
 
-### Painel
-- Vendido hoje em destaque, vendas e despesas do mês, saldo e valor em estoque
-- Gráfico dos últimos 7 dias
-- Alertas de produtos acabando e os produtos mais vendidos
+- **Produtos** — cadastro com categoria, código de barras, custo, preço, estoque e estoque mínimo
+- **Vendas** — frente de caixa com Dinheiro, Pix, Cartão ou Fiado; o estoque baixa sozinho e dá para cancelar devolvendo o estoque
+- **Caixa** — lançamento de despesas e saldo do mês
+- **Resumo** — vendido hoje, vendas e despesas do mês, saldo, valor em estoque e alertas de produtos acabando
 
-### Vender — frente de caixa
-- Toque no produto, monte a venda e escolha Dinheiro, Pix, Cartão ou Fiado
-- O estoque baixa sozinho ao finalizar a venda
+## Como rodar
 
-### Produtos
-- Cadastro com categoria, código de barras, custo, preço, estoque e estoque mínimo
-- Botões rápidos de +/− e edição
+```bash
+npm install
+npm start
+```
 
-### Vendas
-- Histórico com itens e opção de cancelar, devolvendo o estoque
+Abra http://localhost:3000 no navegador.
 
-### Caixa
-- Lançamento de despesas e saldo do mês
+## Endpoints da API
 
-## Tecnologias
+| Método | Rota | O que faz |
+|--------|------|-----------|
+| GET | `/api/products` | Lista os produtos |
+| GET | `/api/products/:id` | Busca um produto |
+| POST | `/api/products` | Cadastra um produto |
+| PUT | `/api/products/:id` | Atualiza um produto |
+| DELETE | `/api/products/:id` | Remove um produto |
+| GET | `/api/sales` | Lista as vendas |
+| POST | `/api/sales` | Registra uma venda e baixa o estoque |
+| POST | `/api/sales/:id/cancel` | Cancela uma venda e devolve o estoque |
+| GET | `/api/expenses` | Lista as despesas |
+| POST | `/api/expenses` | Lança uma despesa |
+| GET | `/api/summary` | Resumo: vendido hoje, mês, saldo e estoque |
 
-Aplicação web com armazenamento de dados, construída para rodar no navegador do celular ou do computador. Começa vazia, pronta para os dados reais do mercado.
+### Exemplo — cadastrar um produto
+
+```bash
+curl -X POST http://localhost:3000/api/products \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Arroz 5kg","category":"Alimentos","cost":18,"price":25.9,"stock":20,"minStock":5}'
+```
+
+### Exemplo — registrar uma venda
+
+```bash
+curl -X POST http://localhost:3000/api/sales \
+  -H "Content-Type: application/json" \
+  -d '{"items":[{"productId":1,"quantity":2}],"payment":"pix"}'
+```
+
+## Autor
+
+Willian Muller — [@WillMuller](https://github.com/WillMuller)
