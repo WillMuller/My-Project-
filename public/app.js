@@ -109,11 +109,56 @@ function drawChart(daily) {
   });
 }
 
+async function loadMonthlyReport() {
+  const month = document.getElementById('monthlyMonth').value;
+  if (!month) return;
+  const res = await fetch(`/api/report/monthly?month=${month}`);
+  if (!res.ok) {
+    const data = await res.json();
+    document.getElementById('monthlyError').textContent = data.error || 'Não foi possível carregar o relatório.';
+    return;
+  }
+  document.getElementById('monthlyError').textContent = '';
+  const report = await res.json();
+
+  document.getElementById('monthlySales').textContent = BRL(report.totalSales);
+  document.getElementById('monthlyExpenses').textContent = BRL(report.totalExpenses);
+  document.getElementById('monthlyProfit').textContent = BRL(report.profit);
+  document.getElementById('monthlyCount').textContent = report.salesCount;
+
+  const categoryList = document.getElementById('monthlyByCategory');
+  const categories = Object.entries(report.byCategory).sort((a, b) => b[1] - a[1]);
+  categoryList.innerHTML = categories.length
+    ? categories.map(([name, total]) => `<li><span>${name}</span><strong>${BRL(total)}</strong></li>`).join('')
+    : '<li><span>Nenhuma venda no mês</span></li>';
+
+  const topList = document.getElementById('monthlyTopProducts');
+  topList.innerHTML = report.topProducts.length
+    ? report.topProducts.map((p) => `<li><span>${p.name}</span><strong>${p.quantity} un. (${BRL(p.total)})</strong></li>`).join('')
+    : '<li><span>Nenhuma venda no mês</span></li>';
+
+  const paymentNames = { dinheiro: 'Dinheiro', pix: 'Pix', cartao: 'Cartão', fiado: 'Fiado' };
+  const paymentList = document.getElementById('monthlyByPayment');
+  const payments = Object.entries(report.byPayment).sort((a, b) => b[1] - a[1]);
+  paymentList.innerHTML = payments.length
+    ? payments.map(([key, total]) => `<li><span>${paymentNames[key] || key}</span><strong>${BRL(total)}</strong></li>`).join('')
+    : '<li><span>Nenhuma venda no mês</span></li>';
+}
+
 async function refresh() {
   await loadSummary();
   await loadProducts();
   await loadReport();
+  await loadMonthlyReport();
 }
+
+// Mês atual como padrão no relatório mensal
+document.getElementById('monthlyMonth').value = new Date().toISOString().slice(0, 7);
+
+document.getElementById('monthlyForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  await loadMonthlyReport();
+});
 
 document.getElementById('productForm').addEventListener('submit', async (event) => {
   event.preventDefault();

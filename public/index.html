@@ -42,6 +42,35 @@
   </section>
 
   <section>
+    <h2>📅 Relatório mensal</h2>
+    <form id="monthlyForm">
+      <input id="monthlyMonth" type="month" required>
+      <button type="submit">Ver relatório</button>
+    </form>
+    <div class="cards" id="monthlySummary">
+      <div class="card"><span>Total de vendas</span><strong id="monthlySales">R$ 0,00</strong></div>
+      <div class="card"><span>Total de despesas</span><strong id="monthlyExpenses">R$ 0,00</strong></div>
+      <div class="card"><span>Lucro do mês</span><strong id="monthlyProfit">R$ 0,00</strong></div>
+      <div class="card"><span>Vendas no mês</span><strong id="monthlyCount">0</strong></div>
+    </div>
+    <div class="chart-grid">
+      <div>
+        <h3>Por categoria</h3>
+        <ul id="monthlyByCategory" class="rank"></ul>
+      </div>
+      <div>
+        <h3>Mais vendidos</h3>
+        <ol id="monthlyTopProducts" class="rank"></ol>
+      </div>
+      <div>
+        <h3>Por pagamento</h3>
+        <ul id="monthlyByPayment" class="rank"></ul>
+      </div>
+    </div>
+    <p id="monthlyError" class="error"></p>
+  </section>
+
+  <section>
     <h2>Produtos</h2>
     <form id="productForm">
       <input name="name" placeholder="Nome do produto" required>
