@@ -274,6 +274,60 @@ app.get('/api/report', (req, res) => {
   res.json({ daily, byCategory, topProducts, byPayment });
 });
 
+// GET /api/report/monthly?month=YYYY-MM — relatório do mês:
+// total de vendas, total de despesas, lucro, produtos mais vendidos,
+// vendas por categoria e por forma de pagamento.
+// Sem o parâmetro month, usa o mês atual. Vendas canceladas não contam.
+app.get('/api/report/monthly', (req, res) => {
+  const month = req.query.month || new Date().toISOString().slice(0, 7);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    return res.status(400).json({ error: 'O mês precisa estar no formato AAAA-MM.' });
+  }
+
+  const data = loadData();
+  const monthSales = data.sales.filter(
+    (s) => !s.cancelled && s.createdAt.slice(0, 7) === month
+  );
+  const totalSales = monthSales.reduce((sum, s) => sum + s.total, 0);
+  const totalExpenses = data.expenses
+    .filter((e) => e.createdAt.slice(0, 7) === month)
+    .reduce((sum, e) => sum + e.amount, 0);
+
+  // Produtos mais vendidos no mês (quantidade e valor)
+  const byProduct = {};
+  const byCategory = {};
+  for (const sale of monthSales) {
+    for (const item of sale.items) {
+      const product = data.products.find((p) => p.id === item.productId);
+      const category = product ? product.category : 'Geral';
+      byCategory[category] = (byCategory[category] || 0) + item.subtotal;
+      if (!byProduct[item.name]) byProduct[item.name] = { name: item.name, quantity: 0, total: 0 };
+      byProduct[item.name].quantity += item.quantity;
+      byProduct[item.name].total += item.subtotal;
+    }
+  }
+  const topProducts = Object.values(byProduct)
+    .sort((a, b) => b.quantity - a.quantity)
+    .slice(0, 5);
+
+  // Vendas por forma de pagamento
+  const byPayment = {};
+  for (const sale of monthSales) {
+    byPayment[sale.payment] = (byPayment[sale.payment] || 0) + sale.total;
+  }
+
+  res.json({
+    month,
+    totalSales,
+    totalExpenses,
+    profit: totalSales - totalExpenses,
+    salesCount: monthSales.length,
+    topProducts,
+    byCategory,
+    byPayment,
+  });
+});
+
 // ---------- Resumo ----------
 
 // GET /api/summary — vendido hoje, vendas do mês, despesas do mês, saldo e valor em estoque

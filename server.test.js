@@ -139,3 +139,47 @@ test('o relatório traz os últimos 7 dias e o top de produtos', async () => {
   assert.strictEqual(today.total, 0); // a venda foi cancelada no teste anterior
   assert.ok(Array.isArray(report.topProducts));
 });
+
+test('o relatório mensal traz vendas, despesas e lucro do mês', async () => {
+  // Registra uma venda no mês atual para o relatório somar
+  const { status } = await post('/api/sales', {
+    items: [{ productId: 1, quantity: 2 }],
+    payment: 'pix',
+  });
+  assert.strictEqual(status, 201);
+
+  const month = new Date().toISOString().slice(0, 7);
+  const report = await (await fetch(`${BASE}/api/report/monthly?month=${month}`)).json();
+  assert.strictEqual(report.month, month);
+  assert.strictEqual(report.totalSales, 51.8);
+  assert.strictEqual(report.totalExpenses, 150); // despesa lançada no teste anterior
+  assert.strictEqual(report.profit, 51.8 - 150);
+  assert.strictEqual(report.salesCount, 1); // a venda cancelada não conta
+  assert.strictEqual(report.topProducts[0].name, 'Arroz 5kg');
+  assert.strictEqual(report.topProducts[0].quantity, 2);
+  assert.strictEqual(report.topProducts[0].total, 51.8);
+  assert.strictEqual(report.byCategory['Alimentos'], 51.8);
+  assert.strictEqual(report.byPayment.pix, 51.8);
+});
+
+test('o relatório mensal sem mês usa o mês atual e rejeita mês inválido', async () => {
+  const month = new Date().toISOString().slice(0, 7);
+  const report = await (await fetch(`${BASE}/api/report/monthly`)).json();
+  assert.strictEqual(report.month, month);
+  assert.strictEqual(report.totalSales, 51.8);
+
+  const invalid = await fetch(`${BASE}/api/report/monthly?month=2026-13`);
+  assert.strictEqual(invalid.status, 400);
+  const invalidText = await fetch(`${BASE}/api/report/monthly?month=dezembro`);
+  assert.strictEqual(invalidText.status, 400);
+});
+
+test('o relatório mensal de um mês sem dados traz zeros', async () => {
+  const report = await (await fetch(`${BASE}/api/report/monthly?month=2000-01`)).json();
+  assert.strictEqual(report.month, '2000-01');
+  assert.strictEqual(report.totalSales, 0);
+  assert.strictEqual(report.totalExpenses, 0);
+  assert.strictEqual(report.profit, 0);
+  assert.strictEqual(report.salesCount, 0);
+  assert.deepStrictEqual(report.topProducts, []);
+});

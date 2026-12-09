@@ -10,6 +10,7 @@ API REST em **Node.js + Express**, com painel web, produtos, vendas, estoque e c
 - **Vendas** — frente de caixa com Dinheiro, Pix, Cartão ou Fiado; o estoque baixa sozinho e dá para cancelar devolvendo o estoque
 - **Caixa** — lançamento de despesas e saldo do mês
 - **Resumo** — vendido hoje, vendas e despesas do mês, saldo, valor em estoque e alertas de produtos acabando
+- **Relatório mensal** — escolha o mês e veja total de vendas, total de despesas, lucro, quantidade de vendas, produtos mais vendidos e vendas por categoria e por forma de pagamento
 
 ## Como rodar
 
@@ -36,6 +37,7 @@ Abra http://localhost:3000 no navegador.
 | POST | `/api/expenses` | Lança uma despesa |
 | GET | `/api/summary` | Resumo: vendido hoje, mês, saldo e estoque |
 | GET | `/api/report` | Relatório: últimos 7 dias, por categoria, por pagamento e top produtos |
+| GET | `/api/report/monthly?month=AAAA-MM` | Relatório mensal: total de vendas, despesas, lucro, top produtos, por categoria e por pagamento (sem `month`, usa o mês atual) |
 
 ## Testes
 
@@ -43,7 +45,7 @@ Abra http://localhost:3000 no navegador.
 npm test
 ```
 
-São 8 testes automatizados com o test runner do próprio Node, subindo o servidor numa porta de teste com dados temporários: cadastro e validação de produtos, venda com baixa de estoque, rejeição por estoque insuficiente, cancelamento com devolução, despesas e relatório.
+São 11 testes automatizados com o test runner do próprio Node, subindo o servidor numa porta de teste com dados temporários: cadastro e validação de produtos, venda com baixa de estoque, rejeição por estoque insuficiente, cancelamento com devolução, despesas, relatório semanal e relatório mensal (vendas, despesas, lucro, top produtos e mês inválido).
 
 ### Exemplo — cadastrar um produto
 
